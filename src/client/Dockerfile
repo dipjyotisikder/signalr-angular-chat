@@ -1,39 +1,22 @@
 # BUILD STAGE
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Install first, so this layer stays cached until the package files change.
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund --loglevel error
 
-# Install dependencies with memory optimization
-RUN npm install --legacy-peer-deps --loglevel error && \
-    npm cache clean --force
-
-# Copy source code
 COPY . .
-
-# Build Angular app with production optimization
-RUN npm run build -- --configuration production --aot=true --build-optimizer=true || exit 1
-
-# Verify build succeeded and output exists
-RUN test -d /app/dist/signal-r.client || (echo "Build failed: dist directory not found" && exit 1)
+RUN npm run build -- --configuration production
 
 # RUNTIME STAGE
-FROM nginx:latest
+FROM nginx:stable-alpine
 
-# Copy nginx config - replace default
-RUN rm /etc/nginx/conf.d/default.conf
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Copy built app from builder
-COPY --from=builder /app/dist/signal-r.client /usr/share/nginx/html
-
-# Verify static files were copied
-RUN ls -la /usr/share/nginx/html/ || exit 1
+# Serves the app, and proxies the API and the SignalR hub to the API servers.
+# The image turns templates into config at start, filling in the DNS resolver.
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY --from=builder /app/dist/signal-r.client/browser /usr/share/nginx/html
 
 EXPOSE 80
-
-# Health check for nginx
-HEALTHCHECK --interval=15s --timeout=10s --start-period=30s --retries=5 \
-    CMD nginx -t || exit 1
