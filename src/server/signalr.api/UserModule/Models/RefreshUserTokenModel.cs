@@ -1,6 +1,10 @@
-﻿namespace SignalR.Api.UserModule.Models;
+namespace SignalR.Api.UserModule.Models;
 
+/// <summary>
+/// The request to exchange a refresh token for new tokens.
+/// </summary>
 public class RefreshUserTokenModel
 {
-    public string RefreshToken { get; set; }
+    /// <summary>The refresh token from the last sign-in or refresh.</summary>
+    public string RefreshToken { get; set; } = string.Empty;
 }

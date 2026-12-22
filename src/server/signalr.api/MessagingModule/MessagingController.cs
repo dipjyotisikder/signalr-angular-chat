@@ -2,14 +2,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SignalR.Api.MessagingModule.Models;
 using SignalR.Api.MessagingModule.Services;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using SignalR.Api.UserModule.Services;
 
 namespace SignalR.Api.MessagingModule;
 
 /// <summary>
-/// Represents a controller class to perform messaging.
+/// Conversations and their messages.
 /// </summary>
 [Authorize]
 [ApiController]
@@ -18,65 +16,91 @@ public class MessagingController : ControllerBase
 {
     private readonly IConversationService _conversationService;
     private readonly IMessageService _messageService;
+    private readonly ICurrentUser _currentUser;
 
     /// <summary>
-    /// Constructor for <see cref="MessagingController"/>.
+    /// Initializes a new instance of the <see cref="MessagingController"/> class.
     /// </summary>
+    /// <param name="conversationService">The conversation service.</param>
+    /// <param name="messageService">The message service.</param>
+    /// <param name="currentUser">The current user.</param>
     public MessagingController(
         IConversationService conversationService,
-        IMessageService messageService)
+        IMessageService messageService,
+        ICurrentUser currentUser)
     {
         _conversationService = conversationService;
         _messageService = messageService;
+        _currentUser = currentUser;
     }
 
     /// <summary>
-    /// Endpoint method to create a conversation.
+    /// Creates a conversation. The creator becomes its first member.
     /// </summary>
+    /// <param name="request">The conversation title.</param>
+    /// <returns>The new conversation.</returns>
     [HttpPost("conversations")]
-    [ProducesResponseType(typeof(ConversationModel), 200)]
+    [ProducesResponseType(typeof(ConversationModel), StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateConversation([FromBody] CreateConversationModel request)
     {
         return Ok(await _conversationService.Create(request));
     }
 
     /// <summary>
-    /// Endpoint method to get all the conversations.
+    /// Lists every conversation.
     /// </summary>
+    /// <returns>All conversations.</returns>
     [HttpGet("conversations")]
-    [ProducesResponseType(typeof(IEnumerable<ConversationModel>), 200)]
+    [ProducesResponseType(typeof(IEnumerable<ConversationModel>), StatusCodes.Status200OK)]
     public IActionResult GetConversations()
     {
         return Ok(_conversationService.GetAll());
     }
 
     /// <summary>
-    /// Endpoint method to get all the audience of a conversation.
+    /// Gets a conversation with its members. The first visit adds the caller as a member.
     /// </summary>
-    [HttpGet("conversations/{conversationId}/audiences")]
-    [ProducesResponseType(typeof(IEnumerable<ConversationAudienceModel>), 200)]
+    /// <param name="conversationId">The conversation ID.</param>
+    /// <returns>The conversation with its members.</returns>
+    [HttpGet("conversations/{conversationId:int}/audiences")]
+    [ProducesResponseType(typeof(ConversationAudienceModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAudiences([FromRoute] int conversationId)
     {
-        return Ok(await _conversationService.GetAudiences(conversationId));
+        var conversation = await _conversationService.GetAudiences(conversationId);
+        return conversation is null ? NotFound() : Ok(conversation);
     }
 
     /// <summary>
-    /// Endpoint method to get all the messages of a conversation.
+    /// Lists the messages of a conversation, oldest first.
     /// </summary>
-    [HttpGet("conversations/{conversationId}/messages")]
-    [ProducesResponseType(typeof(IEnumerable<MessageModel>), 200)]
-    public IActionResult GetMessages([FromRoute] int conversationId)
+    /// <param name="conversationId">The conversation ID.</param>
+    /// <returns>The messages.</returns>
+    [HttpGet("conversations/{conversationId:int}/messages")]
+    [ProducesResponseType(typeof(IEnumerable<MessageModel>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetMessages([FromRoute] int conversationId)
     {
+        if (!await _conversationService.IsAudience(conversationId, _currentUser.Id))
+        {
+            return Forbid();
+        }
+
         return Ok(_conversationService.GetMessages(conversationId));
     }
 
     /// <summary>
-    /// Endpoint method to create a message for a conversation.
+    /// Posts a message. Every page with the conversation open receives it through SignalR.
     /// </summary>
-    [HttpPost("conversations/{conversationId}/messages")]
-    [ProducesResponseType(typeof(MessageModel), 200)]
-    public async Task<IActionResult> CreateMessage([FromBody] CreateMessageModel request)
+    /// <param name="conversationId">The conversation ID.</param>
+    /// <param name="request">The message text.</param>
+    /// <returns>The new message.</returns>
+    [HttpPost("conversations/{conversationId:int}/messages")]
+    [ProducesResponseType(typeof(MessageModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateMessage([FromRoute] int conversationId, [FromBody] CreateMessageModel request)
     {
-        return Ok(await _messageService.Create(request));
+        var message = await _messageService.Create(conversationId, request);
+        return message is null ? Forbid() : Ok(message);
     }
 }

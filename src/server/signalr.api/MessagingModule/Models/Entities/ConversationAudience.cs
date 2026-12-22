@@ -1,5 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace SignalR.Api.MessagingModule.Models.Entities;
 
@@ -30,7 +30,7 @@ public class ConversationAudienceConfiguration : IEntityTypeConfiguration<Conver
         builder.HasKey(x => new
         {
             x.ConversationId,
-            x.AudienceUserId
+            x.AudienceUserId,
         });
     }
 }

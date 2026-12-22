@@ -1,7 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using SignalR.Api.MessagingModule.Models.Entities;
 using SignalR.Api.UserModule.Models.Entities;
-using System.Threading.Tasks;
 
 namespace SignalR.Api;
 

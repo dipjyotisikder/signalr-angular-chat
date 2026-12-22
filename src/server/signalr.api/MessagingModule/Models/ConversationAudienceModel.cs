@@ -1,5 +1,4 @@
-﻿using SignalR.Api.UserModule.Models;
-using System.Collections.Generic;
+using SignalR.Api.UserModule.Models;
 
 namespace SignalR.Api.MessagingModule.Models;
 
@@ -11,5 +10,5 @@ public class ConversationAudienceModel : ConversationModel
     /// <summary>
     /// Gets or sets the users in the audience of the conversation.
     /// </summary>
-    public IEnumerable<UserModel> AudienceUsers { get; set; }
+    public IEnumerable<UserModel> AudienceUsers { get; set; } = [];
 }

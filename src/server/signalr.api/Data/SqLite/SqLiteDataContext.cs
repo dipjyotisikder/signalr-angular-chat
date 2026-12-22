@@ -1,7 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using SignalR.Api.MessagingModule.Models.Entities;
 using SignalR.Api.UserModule.Models.Entities;
-using System.Threading.Tasks;
 
 namespace SignalR.Api.Data.SqLite;
 
@@ -10,23 +10,13 @@ namespace SignalR.Api.Data.SqLite;
 /// </summary>
 public class SqLiteDataContext : DbContext, IDataContext
 {
-    public SqLiteDataContext(DbContextOptions<SqLiteDataContext> options) : base(options)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SqLiteDataContext"/> class.
+    /// </summary>
+    /// <param name="options">The context options.</param>
+    public SqLiteDataContext(DbContextOptions<SqLiteDataContext> options)
+        : base(options)
     {
-
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.ApplyConfiguration(new UserConfiguration());
-        modelBuilder.ApplyConfiguration(new TokenConfiguration());
-
-        modelBuilder.ApplyConfiguration(new ConversationConfiguration());
-        modelBuilder.ApplyConfiguration(new ConversationAudienceConfiguration());
-
-        modelBuilder.ApplyConfiguration(new MessageConfiguration());
-        modelBuilder.ApplyConfiguration(new MessageAudienceConfiguration());
-
-        base.OnModelCreating(modelBuilder);
     }
 
     /// <inheritdoc/>
@@ -48,5 +38,20 @@ public class SqLiteDataContext : DbContext, IDataContext
     public DbSet<MessageAudience> MessageAudiences { get; set; }
 
     /// <inheritdoc/>
-    public Task<int> SaveChangesAsync() => base.SaveChangesAsync(cancellationToken: default);
+    public Task<int> SaveChangesAsync() => SaveChangesAsync(cancellationToken: default);
+
+    /// <inheritdoc/>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new TokenConfiguration());
+
+        modelBuilder.ApplyConfiguration(new ConversationConfiguration());
+        modelBuilder.ApplyConfiguration(new ConversationAudienceConfiguration());
+
+        modelBuilder.ApplyConfiguration(new MessageConfiguration());
+        modelBuilder.ApplyConfiguration(new MessageAudienceConfiguration());
+
+        base.OnModelCreating(modelBuilder);
+    }
 }

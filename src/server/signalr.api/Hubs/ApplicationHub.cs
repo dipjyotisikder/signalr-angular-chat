@@ -1,65 +1,73 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using SignalR.Api.MessagingModule.Services;
 using SignalR.Api.UserModule.Services;
-using System;
-using System.Security.Claims;
-using System.Threading.Tasks;
 
 namespace SignalR.Api.Hubs;
 
 /// <summary>
-/// Represents the Application SignalR hub to real-time communication.
+/// The chat hub. Pages connect here to receive messages for the conversation they have open.
 /// </summary>
 [Authorize]
-public class ApplicationHub : Hub
+public class ApplicationHub : Hub<IChatClient>
 {
+    private readonly IConversationService _conversationService;
     private readonly IUserService _userService;
 
     /// <summary>
-    /// Constructor for <see cref="ApplicationHub"/>.
+    /// Initializes a new instance of the <see cref="ApplicationHub"/> class.
     /// </summary>
-    /// <param name="userService"></param>
-    public ApplicationHub(IUserService userService)
+    public ApplicationHub(IConversationService conversationService, IUserService userService)
     {
+        _conversationService = conversationService;
         _userService = userService;
     }
 
-    /// <summary>
-    /// Automatically called when connected.
-    /// </summary>
-    /// <returns>A completed Task.</returns>
-    public override async Task OnConnectedAsync()
+    private int CurrentUserId => int.TryParse(Context.UserIdentifier, out var id) ? id : 0;
+
+    /// <summary>The group name for one conversation.</summary>
+    public static string GroupFor(int conversationId) => $"conversation-{conversationId}";
+
+    /// <summary>A page calls this when it opens a conversation.</summary>
+    public async Task JoinConversation(int conversationId)
     {
-        var claim = Context.User.FindFirst(x => x.Type == ClaimTypes.NameIdentifier);
-        bool parsed = int.TryParse(claim.Value, out int userId);
-        if (parsed)
+        await EnsureMemberAsync(conversationId);
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupFor(conversationId));
+    }
+
+    /// <summary>
+    /// A page calls this when it leaves a conversation.
+    /// </summary>
+    public Task LeaveConversation(int conversationId)
+    {
+        return Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupFor(conversationId));
+    }
+
+    /// <summary>
+    /// A page calls this while its user types, and once more when they stop.
+    /// </summary>
+    public async Task SendTyping(int conversationId, bool isTyping)
+    {
+        await EnsureMemberAsync(conversationId);
+
+        var user = await _userService.GetUser(CurrentUserId);
+        if (user is null)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, claim.Value);
+            return;
         }
 
-        await base.OnConnectedAsync();
+        user.IsTyping = isTyping;
+
+        await Clients.OthersInGroup(GroupFor(conversationId)).UserIsTyping(user);
     }
 
-    /// <summary>
-    /// Automatically called when disconnected.
-    /// </summary>
-    /// <param name="exception">Exception generated from connection.</param>
-    /// <returns>A completed Task.</returns>
-    public override Task OnDisconnectedAsync(Exception exception)
+    private async Task EnsureMemberAsync(int conversationId)
     {
-        return Task.WhenAll(
-            Clients.All.SendAsync("ExceptionOccured", exception?.Message),
-            base.OnDisconnectedAsync(exception));
-    }
-
-    /// <summary>
-    /// Represents a invokable hub method.
-    /// </summary>
-    /// <param name="conversationId">Conversation Identifier.</param>
-    /// <param name="isTyping">If an user is typing or not.</param>
-    /// <returns>A task.</returns>
-    public Task UserIsTyping(int conversationId, bool isTyping)
-    {
-        return _userService.TriggerUserIsTypingEvent(conversationId, isTyping);
+        // Every group member gets every message, so check access first.
+        if (!await _conversationService.IsAudience(conversationId, CurrentUserId))
+        {
+            throw new HubException("You are not a member of this conversation.");
+        }
     }
 }

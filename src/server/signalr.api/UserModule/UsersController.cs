@@ -1,14 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SignalR.Api.UserModule.Models;
-using SignalR.Api.UserModule.Models.Entities;
 using SignalR.Api.UserModule.Services;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace SignalR.Api.UserModule;
 
 /// <summary>
-/// Represents a controller method to manage users.
+/// Sign-in and user profiles.
 /// </summary>
 [ApiController]
 [Route("[controller]")]
@@ -17,50 +15,63 @@ public class UsersController : ControllerBase
     private readonly IUserService _userService;
 
     /// <summary>
-    /// Constructor for <see cref="UsersController"/>.
+    /// Initializes a new instance of the <see cref="UsersController"/> class.
     /// </summary>
+    /// <param name="userService">The user service.</param>
     public UsersController(IUserService userService)
     {
         _userService = userService;
     }
 
     /// <summary>
-    /// Represents a endpoint method to produce user list.
+    /// Lists every user.
     /// </summary>
+    /// <returns>All users.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<User>), statusCode: 200)]
+    [ProducesResponseType(typeof(IEnumerable<UserModel>), StatusCodes.Status200OK)]
     public IActionResult GetUsers()
     {
         return Ok(_userService.GetUsers());
     }
 
     /// <summary>
-    /// Represents a endpoint method to create a user and an initial token.
+    /// Signs in by name. A new name creates a new user.
     /// </summary>
+    /// <param name="request">The user's name and photo.</param>
+    /// <returns>An access token and a refresh token.</returns>
     [HttpPost]
-    [ProducesResponseType(typeof(TokenModel), statusCode: 200)]
+    [ProducesResponseType(typeof(TokenModel), StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateUsers([FromBody] CreateUserModel request)
     {
         return Ok(await _userService.CreateUser(request));
     }
 
     /// <summary>
-    /// Represents a endpoint method to update a user.
+    /// Changes the signed-in user's name or photo.
     /// </summary>
+    /// <param name="request">The new name and photo.</param>
+    /// <returns>The updated user.</returns>
+    [Authorize]
     [HttpPut]
-    [ProducesResponseType(typeof(User), statusCode: 200)]
+    [ProducesResponseType(typeof(UserModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateUsers([FromBody] UpdateUserModel request)
     {
-        return Ok(await _userService.UpdateUser(request));
+        var user = await _userService.UpdateUser(request);
+        return user is null ? NotFound() : Ok(user);
     }
 
     /// <summary>
-    /// Represents a endpoint method to refresh a user's token.
+    /// Issues a new access token for a refresh token.
     /// </summary>
+    /// <param name="request">The refresh token.</param>
+    /// <returns>New tokens.</returns>
     [HttpPost("refreshToken")]
-    [ProducesResponseType(typeof(TokenModel), statusCode: 200)]
+    [ProducesResponseType(typeof(TokenModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult RefreshToken([FromBody] RefreshUserTokenModel request)
     {
-        return Ok(_userService.RefreshUserToken(request));
+        var token = _userService.RefreshUserToken(request);
+        return token is null ? Unauthorized() : Ok(token);
     }
 }

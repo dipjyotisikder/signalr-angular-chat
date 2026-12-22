@@ -1,5 +1,4 @@
-﻿using SignalR.Api.UserModule.Models;
-using System;
+using SignalR.Api.UserModule.Models;
 
 namespace SignalR.Api.MessagingModule.Models;
 
@@ -16,12 +15,12 @@ public class ConversationModel
     /// <summary>
     /// Gets or sets the title of the conversation.
     /// </summary>
-    public string Title { get; set; }
+    public string Title { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the creator user of the conversation.
     /// </summary>
-    public UserModel CreatorUser { get; set; }
+    public UserModel? CreatorUser { get; set; }
 
     /// <summary>
     /// Gets or sets the creation date and time of the conversation.

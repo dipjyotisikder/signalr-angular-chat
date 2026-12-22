@@ -1,5 +1,4 @@
 ﻿using SignalR.Api.UserModule.Models;
-using System;
 
 namespace SignalR.Api.MessagingModule.Models;
 
@@ -14,14 +13,19 @@ public class MessageModel
     public int Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the conversation the message belongs to.
+    /// </summary>
+    public int ConversationId { get; set; }
+
+    /// <summary>
     /// Gets or sets the text content of the message.
     /// </summary>
-    public string Text { get; set; }
+    public string Text { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the user who created the message.
     /// </summary>
-    public UserModel CreatorUser { get; set; }
+    public UserModel? CreatorUser { get; set; }
 
     /// <summary>
     /// Gets or sets the date and time when the message was created.
