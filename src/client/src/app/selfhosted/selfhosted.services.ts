@@ -17,8 +17,7 @@ export class SelfHostedService {
   constructor(private http: HttpClient, private configService: ConfigService) { }
 
   private getBaseUrl(): string {
-    const config = this.configService.getConfig();
-    return config?.apiBaseUrl || 'http://localhost:5000';
+    return this.configService.getConfig()?.apiBaseUrl ?? '';
   }
 
   getGroups() {
@@ -70,18 +69,5 @@ export class SelfHostedService {
       `${this.getBaseUrl()}/${selfHostedConstants.CREATE_MESSAGE_ENDPOINT(payload.conversationId)}`,
       payload
     );
-  }
-
-  avatarUrls: string[] = [
-    'https://bootdey.com/img/Content/avatar/avatar1.png',
-    'https://bootdey.com/img/Content/avatar/avatar2.png',
-    'https://bootdey.com/img/Content/avatar/avatar3.png',
-    'https://bootdey.com/img/Content/avatar/avatar7.png',
-    'https://bootdey.com/img/Content/avatar/avatar8.png',
-  ];
-
-  getRandomAvatarUrl(): string {
-    const randomIndex = Math.floor(Math.random() * this.avatarUrls.length);
-    return this.avatarUrls[randomIndex];
   }
 }

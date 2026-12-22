@@ -1,11 +1,8 @@
 export const environment = {
   production: true,
-  // In Docker, all requests are proxied through nginx to the backend
-  // Use empty string so API calls are made to current origin (nginx)
-  selfHostedServerURL: '',
-  serverlessServerURL: '/signalR/applicationHub',
-  // Centralized configuration (managed via .env files)
-  apiBaseUrl: 'https://api.yourdomain.com',
+  // In Docker, nginx serves the app and proxies the API and the hub,
+  // so every call goes to the page's own address.
+  apiBaseUrl: '',
   signalrHubEndpoint: '/signalR/applicationHub',
-  signalrUrl: 'https://api.yourdomain.com/signalR/applicationHub',
+  signalrUrl: '/signalR/applicationHub',
 };

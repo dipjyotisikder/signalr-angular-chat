@@ -1,20 +1,17 @@
 export const HubConstants = {
-  JOIN_GROUP_HUB_METHOD: 'JoinGroup',
-  BROADCAST_HUB_METHOD: 'Broadcast',
+  HUB_ENDPOINT: '/signalR/applicationHub',
 
-  NOTIFICATION_CREATED_HUB_EVENT: 'NotificationCreated',
-  CONNECTED_CLIENT_UPDATED_HUB_EVENT: 'ConnectedClientUpdated',
-  EXCEPTION_OCCURRED_HUB_EVENT: 'ExceptionOccurred',
-
+  // Methods the server calls on this page. They match IChatClient on the server.
   serverEvents: {
-    USER_IS_JOINED: 'UserIsJoined',
-    USER_IS_ONLINE: 'UserIsOnLine',
     MESSAGE_IS_CREATED: 'MessageIsCreated',
+    USER_IS_JOINED: 'UserIsJoined',
     USER_IS_TYPING: 'UserIsTyping',
   },
-};
 
-export const MessageConstants = {
-  CONNECTION_FAILED: 'Could not connect!',
-  PLEASE_CONNECT_ALERT: 'Please connect first!',
+  // Methods this page calls on the hub. They match ApplicationHub on the server.
+  hubMethods: {
+    JOIN_CONVERSATION: 'JoinConversation',
+    LEAVE_CONVERSATION: 'LeaveConversation',
+    SEND_TYPING: 'SendTyping',
+  },
 };
