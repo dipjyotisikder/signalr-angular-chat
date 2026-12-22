@@ -52,5 +52,5 @@ The first release: a real-time chat on ASP.NET Core 10 SignalR and Angular 22 th
 - The unused Karma test setup in the client.
 - Debug logging and commented-out code.
 
-[Unreleased]: https://github.com/dipjyotisikder/signalr-dotnet-demo/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/dipjyotisikder/signalr-dotnet-demo/releases/tag/v1.0.0
+[Unreleased]: https://github.com/dipjyotisikder/signalr-angular-chat/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/dipjyotisikder/signalr-angular-chat/releases/tag/v1.0.0

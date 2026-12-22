@@ -4,9 +4,9 @@
 
 **Real-time chat on ASP.NET Core SignalR and Angular, from one server to many: typed hubs, secured groups, reconnects that recover, and a Redis backplane.**
 
-[![.NET](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/dotnet.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/dotnet.yml)
-[![Angular](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/angular.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/angular.yml)
-[![Docker](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/docker.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-dotnet-demo/actions/workflows/docker.yml)
+[![.NET](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/dotnet.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/dotnet.yml)
+[![Angular](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/angular.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/angular.yml)
+[![Docker](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/docker.yml/badge.svg)](https://github.com/dipjyotisikder/signalr-angular-chat/actions/workflows/docker.yml)
 <br>
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com)
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)](https://angular.dev)
@@ -181,7 +181,7 @@ CI also builds both images, starts the whole stack, and checks it through Nginx.
 ## Project structure
 
 ```text
-signalr-dotnet-demo/
+signalr-angular-chat/
 ├── src/
 │   ├── server/
 │   │   ├── signalr.api/          # ASP.NET Core 10 API and SignalR hub

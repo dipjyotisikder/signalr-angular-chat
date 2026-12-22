@@ -1,5 +1,5 @@
 {
-  "name": "signalr-dotnet",
+  "name": "signalr-angular-chat",
   "version": "1.0.0",
   "scripts": {
     "setup": "npm run setup:server && npm run setup:client",
