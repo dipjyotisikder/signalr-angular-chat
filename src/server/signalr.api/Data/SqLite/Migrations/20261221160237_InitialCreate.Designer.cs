@@ -11,17 +11,19 @@ using SignalR.Api.Data.SqLite;
 namespace SignalR.Api.Data.SqLite.Migrations
 {
     [DbContext(typeof(SqLiteDataContext))]
-    [Migration("20240423160844_RemovedOnlineProperty")]
-    partial class RemovedOnlineProperty
+    [Migration("20261221160237_InitialCreate")]
+    partial class InitialCreate
     {
+        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "6.0.29");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("SignalR.Api.Messages.Models.Entities.Conversation", b =>
+            modelBuilder.Entity("SignalR.Api.MessagingModule.Models.Entities.Conversation", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
@@ -31,6 +33,7 @@ namespace SignalR.Api.Data.SqLite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -38,7 +41,7 @@ namespace SignalR.Api.Data.SqLite.Migrations
                     b.ToTable("Conversations");
                 });
 
-            modelBuilder.Entity("SignalR.Api.Messages.Models.Entities.ConversationAudience", b =>
+            modelBuilder.Entity("SignalR.Api.MessagingModule.Models.Entities.ConversationAudience", b =>
                 {
                     b.Property<int>("ConversationId")
                         .HasColumnType("INTEGER");
@@ -51,9 +54,10 @@ namespace SignalR.Api.Data.SqLite.Migrations
                     b.ToTable("ConversationAudiences");
                 });
 
-            modelBuilder.Entity("SignalR.Api.Messages.Models.Entities.Message", b =>
+            modelBuilder.Entity("SignalR.Api.MessagingModule.Models.Entities.Message", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ConversationId")
@@ -66,6 +70,7 @@ namespace SignalR.Api.Data.SqLite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Text")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -73,7 +78,7 @@ namespace SignalR.Api.Data.SqLite.Migrations
                     b.ToTable("Messages");
                 });
 
-            modelBuilder.Entity("SignalR.Api.Messages.Models.Entities.MessageAudience", b =>
+            modelBuilder.Entity("SignalR.Api.MessagingModule.Models.Entities.MessageAudience", b =>
                 {
                     b.Property<int>("MessageId")
                         .HasColumnType("INTEGER");
@@ -89,7 +94,7 @@ namespace SignalR.Api.Data.SqLite.Migrations
                     b.ToTable("MessageAudiences");
                 });
 
-            modelBuilder.Entity("SignalR.Api.Users.Models.Entities.Token", b =>
+            modelBuilder.Entity("SignalR.Api.UserModule.Models.Entities.Token", b =>
                 {
                     b.Property<string>("RefreshToken")
                         .HasColumnType("TEXT");
@@ -105,21 +110,28 @@ namespace SignalR.Api.Data.SqLite.Migrations
                     b.ToTable("Tokens");
                 });
 
-            modelBuilder.Entity("SignalR.Api.Users.Models.Entities.User", b =>
+            modelBuilder.Entity("SignalR.Api.UserModule.Models.Entities.User", b =>
                 {
                     b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("FullName")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FullNameNormalized")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PhotoUrl")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FullNameNormalized")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });
