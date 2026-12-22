@@ -1,42 +1,54 @@
-<div class="container conversation-container">
-  <div class="row">
-    <form [formGroup]="conversationForm" (ngSubmit)="onSubmit($event, titleInput)">
-      <div class="mb-3">
-        <input type="text" class="form-control" id="title" formControlName="title" autocomplete="off"
-          placeholder="Provide conversation title and press enter to create one." #titleInput />
-        <div *ngIf="conversationForm?.invalid && conversationForm?.touched" class="text-danger">
-          <div *ngIf="conversationForm.get('title')?.hasError">
-            Title is required.
-          </div>
-        </div>
-      </div>
-      <!-- <button type="submit" class="btn btn-primary">Submit</button> -->
-    </form>
+<div class="conversations panel">
+  <div class="conversations-header">
+    <h1 class="h5 mb-1">Conversations</h1>
+    <p class="text-secondary small mb-0">Open one to join it, or start your own.</p>
   </div>
 
-  <div class="row">
-    <div class="col-md-6">
-      <div class="conversation-list">
-        <div class="conversation-item" *ngFor="let conversation of myConversationList">
-          <div (click)="navigateConversation(conversation.id)">
-            <img src="{{ conversation.creatorUser?.photoUrl ?? 'https://via.placeholder.com/40' }}"
-              alt="Conversation Image" />
-            <span class="conversation-title">{{ conversation.title }}</span>
-          </div>
-        </div>
-      </div>
+  <form class="new-conversation" [formGroup]="conversationForm" (ngSubmit)="onSubmit($event, titleInput)" novalidate>
+    <div class="input-group">
+      <input
+        type="text"
+        class="form-control"
+        id="title"
+        formControlName="title"
+        autocomplete="off"
+        maxlength="100"
+        placeholder="New conversation title"
+        [class.is-invalid]="conversationForm.get('title')?.invalid && conversationForm.get('title')?.touched"
+        #titleInput
+      />
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-plus me-1"></i> Create
+      </button>
     </div>
+  </form>
 
-    <div class="col-md-6">
-      <div class="conversation-list">
-        <div class="conversation-item" *ngFor="let conversation of otherConversationList">
-          <div (click)="navigateConversation(conversation.id)">
-            <img src="{{ conversation.creatorUser?.photoUrl ?? 'https://via.placeholder.com/40' }}"
-              alt="Conversation Image" />
-            <span class="conversation-title">{{ conversation.title }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+  <ng-template #conversationRow let-conversation>
+    <button type="button" class="conversation-item" (click)="navigateConversation(conversation.id)">
+      <app-avatar [name]="conversation.creatorUser?.fullName" [size]="40"></app-avatar>
+      <span class="conversation-text">
+        <span class="conversation-title">{{ conversation.title }}</span>
+        <span class="conversation-meta">Started by {{ conversation.creatorUser?.fullName ?? 'someone' }}</span>
+      </span>
+      <i class="fa-solid fa-chevron-right text-secondary"></i>
+    </button>
+  </ng-template>
+
+  <div class="conversation-section">
+    <h2 class="section-title">Started by you</h2>
+    @for (conversation of myConversationList; track conversation.id) {
+      <ng-container *ngTemplateOutlet="conversationRow; context: { $implicit: conversation }"></ng-container>
+    } @empty {
+      <p class="empty">You haven't started a conversation yet.</p>
+    }
+  </div>
+
+  <div class="conversation-section">
+    <h2 class="section-title">Started by others</h2>
+    @for (conversation of otherConversationList; track conversation.id) {
+      <ng-container *ngTemplateOutlet="conversationRow; context: { $implicit: conversation }"></ng-container>
+    } @empty {
+      <p class="empty">No one else has started a conversation yet.</p>
+    }
   </div>
 </div>

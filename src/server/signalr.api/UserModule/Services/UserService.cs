@@ -1,56 +1,79 @@
-﻿using Microsoft.IdentityModel.Tokens;
-using SignalR.Api.Constants;
-using SignalR.Api.Hubs.Services;
-using SignalR.Api.UserModule.Models;
-using SignalR.Api.UserModule.Models.Entities;
-using System;
-using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using SignalR.Api.Configuration;
+using SignalR.Api.UserModule.Models;
+using SignalR.Api.UserModule.Models.Entities;
 
 namespace SignalR.Api.UserModule.Services;
 
+/// <summary>
+/// Signs users in and manages their profile.
+/// </summary>
 public class UserService : IUserService
 {
     private readonly IDataContext _context;
-    private readonly IHubService _hubService;
     private readonly ICurrentUser _currentUser;
+    private readonly JwtOptions _jwtOptions;
 
-    public UserService(IDataContext context, IHubService hubService, ICurrentUser currentUser)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UserService"/> class.
+    /// </summary>
+    /// <param name="context">The data context.</param>
+    /// <param name="currentUser">The current user.</param>
+    /// <param name="jwtOptions">The token settings.</param>
+    public UserService(IDataContext context, ICurrentUser currentUser, JwtOptions jwtOptions)
     {
         _context = context;
-        _hubService = hubService;
         _currentUser = currentUser;
+        _jwtOptions = jwtOptions;
     }
 
+    /// <inheritdoc/>
     public async Task<TokenModel> CreateUser(CreateUserModel request)
     {
-        var user = _context.Users.FirstOrDefault(x => x.FullNameNormalized == request.FullName.ToUpper());
+        var normalizedName = request.FullName.ToUpperInvariant();
+
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.FullNameNormalized == normalizedName);
         if (user == null)
         {
-            user = new User(id: _context.Users.Count() + 1, fullName: request.FullName, photoUrl: request.PhotoUrl);
+            user = new User(fullName: request.FullName, photoUrl: request.PhotoUrl);
             _context.Users.Add(user);
+
+            // Save first, so the database gives the user an ID for the token.
+            await _context.SaveChangesAsync();
         }
 
-        var token = PrepareTokenEntity(user);
+        var token = new Token(user.Id, Guid.NewGuid().ToString());
         _context.Tokens.Add(token);
-
         await _context.SaveChangesAsync();
 
         return PrepareToken(user, token.RefreshToken);
     }
 
-    public IEnumerable<User> GetUsers()
+    /// <inheritdoc/>
+    public IEnumerable<UserModel> GetUsers()
     {
-        return _context.Users;
+        return _context.Users
+            .OrderBy(x => x.Id)
+            .Select(x => new UserModel { Id = x.Id, FullName = x.FullName, PhotoUrl = x.PhotoUrl });
     }
 
-    public async Task<User> UpdateUser(UpdateUserModel request)
+    /// <inheritdoc/>
+    public Task<UserModel?> GetUser(int userId)
     {
-        var user = _context.Users.Where(x => x.Id == request.Id).FirstOrDefault();
+        return _context.Users
+            .Where(x => x.Id == userId)
+            .Select(x => new UserModel { Id = x.Id, FullName = x.FullName, PhotoUrl = x.PhotoUrl })
+            .FirstOrDefaultAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task<UserModel?> UpdateUser(UpdateUserModel request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == _currentUser.Id);
         if (user == null)
         {
             return null;
@@ -61,13 +84,14 @@ public class UserService : IUserService
 
         await _context.SaveChangesAsync();
 
-        return user;
+        return new UserModel { Id = user.Id, FullName = user.FullName, PhotoUrl = user.PhotoUrl };
     }
 
-    public TokenModel RefreshUserToken(RefreshUserTokenModel request)
+    /// <inheritdoc/>
+    public TokenModel? RefreshUserToken(RefreshUserTokenModel request)
     {
         var existedToken = _context.Tokens.FirstOrDefault(x => x.RefreshToken == request.RefreshToken);
-        if (existedToken == null)
+        if (existedToken == null || existedToken.IsExpired)
         {
             return null;
         }
@@ -78,64 +102,30 @@ public class UserService : IUserService
             return null;
         }
 
-        if (existedToken.IsExpired)
-        {
-            return null;
-        }
-
         return PrepareToken(user, request.RefreshToken);
     }
 
-    private static TokenModel PrepareToken(User user, string refreshToken)
+    private TokenModel PrepareToken(User user, string refreshToken)
     {
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(AuthenticationConstants.TOKEN_SECRET_KEY));
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.SecretKey));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
+        // SignalR uses NameIdentifier as Context.UserIdentifier.
         var token = new JwtSecurityToken(
-            issuer: AuthenticationConstants.ISSUER,
-            audience: AuthenticationConstants.AUDIENCE,
-            claims: new[]
-            {
+            issuer: _jwtOptions.Issuer,
+            audience: _jwtOptions.Audience,
+            claims:
+            [
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName)
-            },
-            expires: DateTime.UtcNow.AddMinutes(1),
-            signingCredentials: credentials
-        );
+                new Claim(ClaimTypes.Name, user.FullName),
+            ],
+            expires: DateTime.UtcNow.AddMinutes(_jwtOptions.AccessTokenMinutes),
+            signingCredentials: credentials);
 
         return new TokenModel
         {
             AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
-            RefreshToken = refreshToken
+            RefreshToken = refreshToken,
         };
-    }
-
-    private static Token PrepareTokenEntity(User user)
-    {
-        var refreshToken = Guid.NewGuid().ToString();
-        var token = new Token(user.Id, refreshToken);
-        return token;
-    }
-
-    public Task TriggerUserIsTypingEvent(int conversationId, bool isTyping)
-    {
-        var audienceUserIds = _context.ConversationAudiences
-            .Where(x => x.ConversationId == conversationId && x.AudienceUserId != _currentUser.Id)
-            .Select(x => x.AudienceUserId.ToString()).Distinct();
-
-        var typingUser = _context.Users
-           .Where(x => x.Id == _currentUser.Id)
-           .Select(x => new UserModel
-           {
-               Id = x.Id,
-               FullName = x.FullName,
-               PhotoUrl = x.PhotoUrl,
-               IsTyping = isTyping
-           }).FirstOrDefault();
-
-        return _hubService.SendToGroupsAsync(
-                    groups: audienceUserIds,
-                    eventName: HubEventName.Create(HubConstants.Events.USER_IS_TYPING),
-                    typingUser);
     }
 }

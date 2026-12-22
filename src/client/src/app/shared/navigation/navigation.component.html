@@ -1,21 +1,12 @@
-<nav class="bg-dark mb-4 navbar navbar-dark navbar-expand-md">
-  <div class="container-fluid">
-    <div class="navbar-header">
-      <a class="navbar-brand" [routerLink]="['/home']"
-        ><em>SignalR Anatomy</em></a
-      >
-    </div>
+<nav class="navbar app-nav mb-4">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" routerLink="/">
+      <span class="brand-mark"><i class="fa-solid fa-bolt"></i></span>
+      <span class="fw-semibold">Signal Flow</span>
+    </a>
 
-    <div class="navbar-collapse collapse" id="navbar">
-      <ul class="mr-auto navbar-nav">
-        <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/selfhosted']">Self Hosted</a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/serverless']">Serverless</a>
-        </li>
-      </ul>
-    </div>
+    <a class="nav-link" routerLink="/selfhosted/messaging" routerLinkActive="active">
+      <i class="fa-regular fa-comments me-1"></i> Conversations
+    </a>
   </div>
 </nav>

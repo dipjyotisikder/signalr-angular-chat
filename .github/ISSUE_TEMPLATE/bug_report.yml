@@ -1,0 +1,35 @@
+name: Bug report
+description: Something doesn't work, such as a message that doesn't arrive or a container that won't start.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you ran it
+      options:
+        - Docker Compose
+        - Podman Compose
+        - Without containers (npm run start:server / start:client)
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Your OS, browser, and the versions of .NET, Node.js, Docker or Podman that matter.
+      placeholder: "Windows 11, Edge 140, Podman 6.0 (WSL machine)"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Browser console, `docker compose logs`, or API output. Remove tokens and secrets.
+      render: text

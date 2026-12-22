@@ -1,25 +1,28 @@
-<div class="container">
-  <div class="card shadow">
-    <div class="card-header bg-primary text-white">
-      <h3 class="card-title m-0">Who are you?</h3>
-    </div>
-    <div class="card-body">
-
-      <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
-        <div class="mb-3">
-
-          <input type="text" class="form-control" id="fullName" formControlName="fullName" autocomplete="off"
-            placeholder="Your full name." />
-
-          <div *ngIf="userForm?.invalid && userForm?.touched" class="text-danger">
-            <div *ngIf="userForm.get('fullName')?.hasError">
-              Name is required.
-            </div>
-          </div>
-
-        </div>
-        <button type="submit" class="btn btn-primary">Submit</button>
-      </form>
-    </div>
+<div class="sign-in panel">
+  <div class="text-center mb-4">
+    <span class="hero-mark"><i class="fa-solid fa-bolt"></i></span>
+    <h1 class="h4 mt-3 mb-1">Join the chat</h1>
+    <p class="text-secondary mb-0">
+      Pick a name to sign in. Open the app in a second browser to watch messages arrive in real time.
+    </p>
   </div>
+
+  <form [formGroup]="userForm" (ngSubmit)="onSubmit()" novalidate>
+    <label for="fullName" class="form-label fw-medium">Your name</label>
+    <input
+      type="text"
+      class="form-control form-control-lg"
+      id="fullName"
+      formControlName="fullName"
+      autocomplete="off"
+      maxlength="100"
+      placeholder="For example, Alice"
+      [class.is-invalid]="userForm.get('fullName')?.invalid && userForm.get('fullName')?.touched"
+    />
+    <div class="invalid-feedback">Enter a name to continue.</div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">
+      Continue <i class="fa-solid fa-arrow-right ms-1"></i>
+    </button>
+  </form>
 </div>

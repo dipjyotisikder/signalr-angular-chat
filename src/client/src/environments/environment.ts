@@ -1,8 +1,6 @@
 export const environment = {
   production: false,
-  selfHostedServerURL: 'http://localhost:5000',
-  serverlessServerURL: 'http://localhost:5001/Notifications?groupName=1',
-  // Centralized configuration (managed via .env files)
+  // `npm start` serves the app on port 4200 and calls the API on port 5000.
   apiBaseUrl: 'http://localhost:5000',
   signalrHubEndpoint: '/signalR/applicationHub',
   signalrUrl: 'http://localhost:5000/signalR/applicationHub',

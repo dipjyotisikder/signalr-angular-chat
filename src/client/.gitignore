@@ -2,9 +2,8 @@
 # Angular Frontend-specific .gitignore
 # ============================================================================
 
-# Dependencies
+# Dependencies (package-lock.json is committed: Docker and CI run npm ci)
 node_modules/
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 

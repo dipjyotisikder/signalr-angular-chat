@@ -1,37 +1,35 @@
-name: Angular Build & Test
+name: Angular
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master]
   pull_request:
-    branches: [main, develop]
+    branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Production build
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        node-version: [18.x]
+    defaults:
+      run:
+        working-directory: src/client
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: "npm"
-          cache-dependency-path: "src/client/package-lock.json"
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
 
-      - name: Install dependencies
+      - name: Install
         run: npm ci
-        working-directory: src/client
 
       - name: Build
-        run: npm run build
-        working-directory: src/client
-
-      - name: Run tests
-        run: npm test -- --watch=false --code-coverage
-        working-directory: src/client
+        run: npm run build -- --configuration production

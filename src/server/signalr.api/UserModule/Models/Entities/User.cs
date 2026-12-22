@@ -1,38 +1,64 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace SignalR.Api.UserModule.Models.Entities;
 
+/// <summary>
+/// A chat user. The database creates the ID.
+/// </summary>
 public class User
 {
-    public User(int id, string fullName, string photoUrl)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="User"/> class.
+    /// </summary>
+    /// <param name="fullName">The user's full name.</param>
+    /// <param name="photoUrl">The address of the user's photo.</param>
+    public User(string fullName, string photoUrl)
     {
-        Id = id;
         SetFullName(fullName);
         PhotoUrl = photoUrl;
     }
 
+    /// <summary>
+    /// Gets or sets the user ID.
+    /// </summary>
     public int Id { get; set; }
 
-    public string FullName { get; private set; }
+    /// <summary>
+    /// Gets the user's full name.
+    /// </summary>
+    public string FullName { get; private set; } = string.Empty;
 
-    public string FullNameNormalized { get; private set; }
+    /// <summary>
+    /// Gets the full name in capitals, used to find a user by name.
+    /// </summary>
+    public string FullNameNormalized { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets the address of the user's photo.
+    /// </summary>
     public string PhotoUrl { get; set; }
 
+    /// <summary>
+    /// Sets the full name and its normalized form.
+    /// </summary>
+    /// <param name="fullName">The user's full name.</param>
     public void SetFullName(string fullName)
     {
         FullName = fullName;
-        FullNameNormalized = fullName.ToUpper();
+        FullNameNormalized = fullName.ToUpperInvariant();
     }
 }
 
+/// <summary>
+/// Database configuration for <see cref="User"/>.
+/// </summary>
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
+    /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).ValueGeneratedNever();
-
+        builder.HasIndex(x => x.FullNameNormalized).IsUnique();
     }
 }

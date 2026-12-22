@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -7,7 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { SelfHostedService } from '../selfhosted.services';
-import { UserModel } from 'src/app/models/UserModel';
+import { UserModel } from '../../models/UserModel';
 import { Router } from '@angular/router';
 import { AuthService } from '../../shared/auth.service';
 
@@ -15,6 +15,8 @@ import { AuthService } from '../../shared/auth.service';
   selector: 'app-register-user',
   templateUrl: './register-user.component.html',
   styleUrl: './register-user.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class RegisterUserComponent implements OnInit {
   userForm: FormGroup;
@@ -29,31 +31,17 @@ export class RegisterUserComponent implements OnInit {
       fullName: new FormControl('', Validators.required),
       photoUrl: new FormControl(''),
     });
-
-    // const fullNameControl = this.userForm.get('fullName');
-    // if (fullNameControl) {
-    //   fullNameControl.valueChanges.subscribe((value) => {
-    //     console.log('Full Name value changed:', value);
-    //   });
-    // }
   }
 
   onSubmit() {
     if (!this.userForm.valid) {
-      // this.userForm.controls['fullName'].markAsTouched();
       this.userForm.markAllAsTouched();
       return;
     }
 
-    this.userForm.controls['photoUrl'].setValue(
-      this.selfHostedService.getRandomAvatarUrl()
-    );
-
     this.selfHostedService
       .createUser(this.userForm.value)
       .subscribe((success) => {
-        // console.log('create user response', success);
-
         this.userForm.reset();
         this.authService.setToken(success.accessToken, success.refreshToken);
 

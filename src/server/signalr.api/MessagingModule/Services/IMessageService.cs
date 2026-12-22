@@ -1,5 +1,4 @@
 ﻿using SignalR.Api.MessagingModule.Models;
-using System.Threading.Tasks;
 
 namespace SignalR.Api.MessagingModule.Services;
 
@@ -9,9 +8,10 @@ namespace SignalR.Api.MessagingModule.Services;
 public interface IMessageService
 {
     /// <summary>
-    /// Creates a new message based on the provided request model.
+    /// Saves a new message and sends it to every page that has the conversation open.
     /// </summary>
-    /// <param name="request">The model containing the details of the message to be created.</param>
-    /// <returns>A task that represents the asynchronous operation. The task result contains the created message model.</returns>
-    Task<MessageModel> Create(CreateMessageModel request);
+    /// <param name="conversationId">The ID of the conversation.</param>
+    /// <param name="request">The model containing the text of the message.</param>
+    /// <returns>The created message, or null when the current user is not in the conversation.</returns>
+    Task<MessageModel?> Create(int conversationId, CreateMessageModel request);
 }

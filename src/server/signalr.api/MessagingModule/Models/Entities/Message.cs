@@ -1,6 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
 using System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace SignalR.Api.MessagingModule.Models.Entities;
 
@@ -17,7 +17,7 @@ public class Message
     /// <summary>
     /// Gets or sets <see cref="Text"/>.
     /// </summary>
-    public string Text { get; set; }
+    public string Text { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets <see cref="ConversationId"/>.
@@ -40,10 +40,9 @@ public class Message
 /// </summary>
 public class MessageConfiguration : IEntityTypeConfiguration<Message>
 {
-    ///<inheritdoc/>
+    /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<Message> builder)
     {
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).ValueGeneratedNever();
     }
 }

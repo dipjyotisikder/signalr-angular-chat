@@ -6,7 +6,7 @@
     public interface ICurrentUser
     {
         /// <summary>
-        /// Id of current user.
+        /// Gets the ID of the signed-in user, or 0 when no one is signed in.
         /// </summary>
         int Id { get; }
     }

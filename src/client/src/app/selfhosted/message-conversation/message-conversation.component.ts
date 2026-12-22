@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -6,14 +6,16 @@ import {
   Validators,
 } from '@angular/forms';
 import { SelfHostedService } from '../selfhosted.services';
-import { ConversationModel } from 'src/app/models/ConversationModel';
+import { ConversationModel } from '../../models/ConversationModel';
 import { Router } from '@angular/router';
-import { AuthService } from 'src/app/shared/auth.service';
+import { AuthService } from '../../shared/auth.service';
 
 @Component({
   selector: 'app-message-conversation',
   templateUrl: './message-conversation.component.html',
   styleUrl: './message-conversation.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MessageConversationComponent implements OnInit {
   conversationForm: FormGroup;
@@ -34,8 +36,6 @@ export class MessageConversationComponent implements OnInit {
       title: new FormControl('', Validators.required),
       creatorUserId: new FormControl(0),
     });
-
-    console.log(this.currentUserId);
   }
 
   ngOnInit(): void {
@@ -61,14 +61,12 @@ export class MessageConversationComponent implements OnInit {
     this.selfHostedService
       .createConversation(this.conversationForm.value)
       .subscribe((success) => {
-        console.log('conversation create result', success);
         this.myConversationList.push(success);
         this.conversationForm.reset();
       });
   }
 
   navigateConversation(conversationId: number) {
-    console.log('conversationId', conversationId);
     this.router.navigate([`/selfhosted/messaging/${conversationId}`]);
   }
 }

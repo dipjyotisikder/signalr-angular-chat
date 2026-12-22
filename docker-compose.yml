@@ -1,60 +1,84 @@
+# Two API servers behind one web server. Redis passes every hub message to both,
+# so a chat page gets each message no matter which server holds its connection.
+# Works with `docker compose` and `podman compose`.
+name: signalr-chat
+
 services:
-  signalr-api:
-    build:
-      context: .
-      dockerfile: src/server/signalr.api/Dockerfile
-    container_name: signalr-api
-    ports:
-      - "5000:5000"
-      - "5001:5001"
-    environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: http://+:5000
-      ConnectionStrings__DefaultConnection: "Data Source=/app/data/signalr.db"
-      Jwt__SecretKey: "your-secret-key-min-32-characters-long!"
-    volumes:
-      - ./data:/app/data
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - signalr-network
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "wget",
-          "--quiet",
-          "--tries=1",
-          "--spider",
-          "http://localhost:5000/swagger/index.html",
-        ]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
+
+  signalr-api-1:
+    build:
+      context: ./src/server
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__SqLiteDb: "Data Source=/app/data/chat.db"
+      ConnectionStrings__Redis: "redis:6379"
+      # Replace this key with your own secret of at least 32 characters.
+      Jwt__SecretKey: "replace-this-docker-key-before-you-deploy"
+    volumes:
+      - chat-data:/app/data
+    ports:
+      - "5001:5000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck: &api-healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - signalr-network
+
+  signalr-api-2:
+    build:
+      context: ./src/server
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__SqLiteDb: "Data Source=/app/data/chat.db"
+      ConnectionStrings__Redis: "redis:6379"
+      Jwt__SecretKey: "replace-this-docker-key-before-you-deploy"
+    volumes:
+      - chat-data:/app/data
+    ports:
+      - "5002:5000"
+    depends_on:
+      # The first server creates the database, so this one waits for it.
+      signalr-api-1:
+        condition: service_healthy
+    healthcheck: *api-healthcheck
+    networks:
+      - signalr-network
 
   signalr-client:
     build:
       context: ./src/client
-      dockerfile: Dockerfile
-      args:
-        - BUILDKIT_INLINE_CACHE=1
-    container_name: signalr-client
     ports:
       - "4200:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     depends_on:
-      signalr-api:
+      signalr-api-1:
+        condition: service_healthy
+      signalr-api-2:
         condition: service_healthy
     networks:
       - signalr-network
-    healthcheck:
-      test:
-        ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
 volumes:
-  data:
+  chat-data:
 
 networks:
   signalr-network:

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { environment } from 'src/environments/environment';
+import { environment } from '../../environments/environment';
 
 export interface IServiceConfig {
     apiBaseUrl: string;
@@ -31,7 +31,6 @@ export class ConfigService {
             signalrUrl: environment.signalrUrl,
         };
 
-        console.log('Configuration loaded from environment files:', config);
         this.configSubject.next(config);
     }
 

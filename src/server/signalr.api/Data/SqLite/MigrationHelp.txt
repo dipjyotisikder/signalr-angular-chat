@@ -1,5 +1,7 @@
-﻿Create New Migration:
-add-migration InitialCreate -context SqLiteDataContext -o Data/SqLite/Migrations
+Create a new migration (run from src/server/signalr.api):
+dotnet ef migrations add <Name> --context SqLiteDataContext --output-dir Data/SqLite/Migrations
 
-Apply To DB:
-update-database -context SqLiteDataContext
+Apply migrations to the database:
+dotnet ef database update --context SqLiteDataContext
+
+The app also applies pending migrations when it starts.

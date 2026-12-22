@@ -1,12 +1,9 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
-using SignalR.Api.Hubs.Services;
+﻿using Microsoft.AspNetCore.SignalR;
+using SignalR.Api.Hubs;
 using SignalR.Api.MessagingModule.Models;
-using SignalR.Api.UserModule.Services;
 using SignalR.Api.MessagingModule.Models.Entities;
 using SignalR.Api.UserModule.Models;
-using SignalR.Api.Constants;
+using SignalR.Api.UserModule.Services;
 
 namespace SignalR.Api.MessagingModule.Services;
 
@@ -16,95 +13,76 @@ namespace SignalR.Api.MessagingModule.Services;
 public class MessageService : IMessageService
 {
     private readonly IDataContext _context;
-    private readonly IHubService _hubService;
     private readonly IConversationService _conversationService;
     private readonly ICurrentUser _currentUser;
+    private readonly IHubContext<ApplicationHub, IChatClient> _hubContext;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageService"/> class.
     /// </summary>
     /// <param name="context">The data context.</param>
-    /// <param name="hubService">The hub service.</param>
     /// <param name="conversationService">The conversation service.</param>
     /// <param name="currentUser">The current user.</param>
+    /// <param name="hubContext">The hub context, for sending to pages.</param>
     public MessageService(
         IDataContext context,
-        IHubService hubService,
         IConversationService conversationService,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IHubContext<ApplicationHub, IChatClient> hubContext)
     {
         _context = context;
-        _hubService = hubService;
         _conversationService = conversationService;
         _currentUser = currentUser;
+        _hubContext = hubContext;
     }
 
-    /// <summary>
-    /// Creates a new message.
-    /// </summary>
-    /// <param name="request">The create message model.</param>
-    /// <returns>The created message model.</returns>
-    public async Task<MessageModel> Create(CreateMessageModel request)
+    /// <inheritdoc/>
+    public async Task<MessageModel?> Create(int conversationId, CreateMessageModel request)
     {
-        // CREATE MESSAGE
+        if (!await _conversationService.IsAudience(conversationId, _currentUser.Id))
+        {
+            return null;
+        }
+
         var message = new Message
         {
-            Id = _context.Messages.Count() + 1,
             CreatedAt = DateTime.UtcNow,
             Text = request.Text,
-            ConversationId = request.ConversationId,
+            ConversationId = conversationId,
             CreatorUserId = _currentUser.Id,
         };
         _context.Messages.Add(message);
-
-        // ADD USERS FROM CURRENT CONVERSATION
-        var messageAudiences = (await _conversationService
-            .GetAudiences(request.ConversationId))
-            .AudienceUsers
-            .Select(x => new MessageAudience
-            {
-                MessageId = message.Id,
-                AudienceUserId = x.Id
-            });
-
-        _context.MessageAudiences.AddRange(messageAudiences);
         await _context.SaveChangesAsync();
 
-        var messageModel = GetMessageModel(message.Id);
+        // One row per member, to track who has seen the message.
+        var audienceUserIds = _context.ConversationAudiences
+            .Where(x => x.ConversationId == conversationId)
+            .Select(x => x.AudienceUserId)
+            .ToList();
 
-        await _hubService
-            .SendToGroupsAsync(
-                groups: messageAudiences.Select(x => x.AudienceUserId.ToString()),
-                eventName: HubEventName.Create(HubConstants.Events.MESSAGE_IS_CREATED),
-                payload: messageModel);
+        _context.MessageAudiences.AddRange(audienceUserIds.Select(userId => new MessageAudience
+        {
+            MessageId = message.Id,
+            AudienceUserId = userId,
+        }));
+        await _context.SaveChangesAsync();
 
-        return messageModel;
-    }
+        var messageModel = new MessageModel
+        {
+            Id = message.Id,
+            ConversationId = message.ConversationId,
+            Text = message.Text,
+            CreatedAt = message.CreatedAt,
+            CreatorUser = _context.Users
+                .Where(x => x.Id == message.CreatorUserId)
+                .Select(x => new UserModel { Id = x.Id, FullName = x.FullName, PhotoUrl = x.PhotoUrl })
+                .FirstOrDefault(),
+        };
 
-    /// <summary>
-    /// Gets the message model by message ID.
-    /// </summary>
-    /// <param name="messageId">The message ID.</param>
-    /// <returns>The message model.</returns>
-    private MessageModel GetMessageModel(int messageId)
-    {
-        var messageModel = (from message in _context.Messages
-                            where message.Id == messageId
-                            join user in _context.Users on message.CreatorUserId equals user.Id into creatorUsers
-                            from user in creatorUsers.DefaultIfEmpty()
-                            select new MessageModel
-                            {
-                                Id = message.Id,
-                                Text = message.Text,
-                                CreatedAt = message.CreatedAt,
-                                CreatorUser = user == null ? null : new UserModel
-                                {
-                                    Id = user.Id,
-                                    FullName = user.FullName,
-                                    PhotoUrl = user.PhotoUrl,
-                                }
-
-                            }).FirstOrDefault();
+        // Saved first, so a page that misses the push can still load it.
+        await _hubContext.Clients
+            .Group(ApplicationHub.GroupFor(conversationId))
+            .MessageIsCreated(messageModel);
 
         return messageModel;
     }

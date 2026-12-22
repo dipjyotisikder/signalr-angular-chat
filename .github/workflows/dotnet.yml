@@ -1,28 +1,32 @@
-name: .NET Build & Test
+name: .NET
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master]
   pull_request:
-    branches: [main, develop]
+    branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build and test
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "6.0.x"
+          dotnet-version: "10.0.x"
 
-      - name: Restore dependencies
-        run: cd src/server && dotnet restore
+      - name: Restore
+        run: dotnet restore SignalR.slnx
 
-      - name: Build
-        run: cd src/server && dotnet build --configuration Release
+      - name: Build (warnings are errors)
+        run: dotnet build SignalR.slnx --configuration Release --no-restore -warnaserror
 
-      - name: Run tests
-        run: cd src/server && dotnet test --verbosity normal
+      - name: Test
+        run: dotnet test SignalR.slnx --configuration Release --no-build --logger "console;verbosity=normal"
