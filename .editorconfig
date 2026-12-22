@@ -37,3 +37,27 @@ indent_style = space
 # Markdown files
 [*.md]
 trim_trailing_whitespace = false
+
+# StyleCop rules this codebase does not follow by design
+[*.cs]
+# File-scoped namespaces, with usings at the top of the file
+dotnet_diagnostic.SA1200.severity = none
+# Private fields start with an underscore, and members are not prefixed with this.
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1309.severity = none
+# No copyright header in each file; the license is in LICENSE
+dotnet_diagnostic.SA1633.severity = none
+# XML comment analysis is off in the test project
+dotnet_diagnostic.SA0001.severity = none
+# Short summaries in plain sentences, without <param>, <returns> or "Gets or sets"
+dotnet_diagnostic.SA1611.severity = none
+dotnet_diagnostic.SA1615.severity = none
+dotnet_diagnostic.SA1623.severity = none
+# An entity and its EF Core configuration share one file
+dotnet_diagnostic.SA1402.severity = none
+# Constants are UPPER_CASE, as on the Angular side
+dotnet_diagnostic.SA1310.severity = none
+
+# EF Core migrations are generated
+[**/Migrations/*.cs]
+generated_code = true
