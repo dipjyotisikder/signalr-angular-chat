@@ -1,51 +1,78 @@
-<div class="container chat-container">
-
-  <div class="user-list" *ngIf="conversationAudience">
-    <div class="user" *ngFor="let user of conversationAudience.audienceUsers"
-      [ngClass]="{'current-user': user.id == currentUserId}">
-      <img src="{{ user.photoUrl }}" alt="{{ user.fullName }}" />
-      <span class="user-name">{{ user.fullName }}</span><span *ngIf="user.id == currentUserId">(You)</span>
-      <!-- <span class="dot" [ngClass]="{ active: user.onLine, inactive: !user.onLine }"></span> -->
-    </div>
-  </div>
-
-  <div class="chat">
-
-    <div class="chat-header">
-      <h4>{{conversationAudience?.title}}</h4>
-    </div>
-
-    <form [formGroup]="messageForm" (ngSubmit)="onSubmit(textInput)">
-      <div *ngIf="messageListLoaded" class="chat-body">
-
-        <div *ngFor="let message of messageList" class="message"
-          [ngClass]="{'sender-message': message.creatorUser?.id == currentUserId, 'other-message': message.creatorUser?.id != currentUserId}">
-          <span class="sender">{{message.creatorUser?.fullName}}:</span> &nbsp;{{ message.text }}
-          <span class="timestamp">{{ timeTransform(message.createdAt) }}</span>
+<div class="chat-container panel">
+  <aside class="members">
+    <h2 class="members-title">Members</h2>
+    @if (conversationAudience) {
+      @for (user of conversationAudience.audienceUsers; track user.id) {
+        <div class="member" [class.current-user]="user.id == currentUserId">
+          <app-avatar [name]="user.fullName" [size]="32"></app-avatar>
+          <span class="member-name">{{ user.fullName }}</span>
+          @if (user.id == currentUserId) {
+            <span class="you">You</span>
+          }
         </div>
+      }
+    }
+  </aside>
 
-        <!-- <div class="chat-bubble"> -->
-        <div class="chat-bubble" *ngIf="typingUsers.length">
-          <!-- <span class="typing-head">
-            <img src="https://bootdey.com/img/Content/avatar/avatar1.png" alt="Name" />
-          </span> -->
-          <span *ngFor="let tUser of typingUsers" class="typing-head">
-            <img src="{{ tUser.photoUrl }}" alt="{{ tUser.fullName }}" />
-          </span>
-          <div class="typing">
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
+  <section class="chat">
+    <header class="chat-header">
+      <div>
+        <h1 class="h6 mb-0">{{ conversationAudience?.title }}</h1>
+        <span class="connection-status" [attr.data-status]="connectionStatus">{{ connectionText }}</span>
+      </div>
+      @if (errorText) {
+        <div class="text-danger small">{{ errorText }}</div>
+      }
+    </header>
+
+    <div class="chat-body" #chatBody>
+      @if (messageListLoaded) {
+        @for (message of messageList; track message.id) {
+          @let mine = message.creatorUser?.id == currentUserId;
+          <div class="message-row" [class.mine]="mine">
+            @if (!mine) {
+              <app-avatar [name]="message.creatorUser?.fullName" [size]="30"></app-avatar>
+            }
+            <div class="message">
+              @if (!mine) {
+                <div class="sender">{{ message.creatorUser?.fullName }}</div>
+              }
+              <div class="text">{{ message.text }}</div>
+              <div class="timestamp">{{ timeTransform(message.createdAt) }}</div>
+            </div>
           </div>
+        } @empty {
+          <p class="empty">No messages yet. Say hello.</p>
+        }
+      }
+
+      @if (typingUsers.length) {
+        <div class="typing-row">
+          <div class="typing">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <span class="typing-text">{{ typingText }}</span>
         </div>
+      }
+    </div>
 
-      </div>
-      <div class="input-group">
-
-        <input #textInput type="text" class="form-control" formControlName="text" autocomplete="off"
-          placeholder="Type your message and press enter..." (blur)="onBlur($event)" (focus)="onFocus($event)" />
-      </div>
+    <form class="composer" [formGroup]="messageForm" (ngSubmit)="onSubmit()">
+      <input
+        type="text"
+        class="form-control"
+        formControlName="text"
+        autocomplete="off"
+        maxlength="2000"
+        placeholder="Write a message"
+        aria-label="Message"
+        (input)="onTyping()"
+        (blur)="onBlur()"
+      />
+      <button type="submit" class="btn btn-primary send" aria-label="Send">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
     </form>
-  </div>
-
+  </section>
 </div>
