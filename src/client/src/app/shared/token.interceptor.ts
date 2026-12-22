@@ -10,6 +10,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { Router } from '@angular/router';
+import { selfHostedConstants } from '../constants/selfhosted-constants';
 
 @Injectable()
 export class TokenInterceptor implements HttpInterceptor {
@@ -23,7 +24,9 @@ export class TokenInterceptor implements HttpInterceptor {
 
     return next.handle(request).pipe(
       catchError((error) => {
-        if (error instanceof HttpErrorResponse && error.status === 401) {
+        // A failed refresh must not trigger another refresh.
+        const isRefreshRequest = request.url.endsWith(selfHostedConstants.REFRESH_TOKEN_ENDPOINT);
+        if (error instanceof HttpErrorResponse && error.status === 401 && !isRefreshRequest) {
           return this.handle401Error(request, next);
         } else {
           return throwError(() => error);
